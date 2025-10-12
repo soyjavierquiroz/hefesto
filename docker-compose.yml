@@ -1,0 +1,64 @@
+version: "3.8"
+
+services:
+  hefesto:
+    image: node:20-alpine
+    working_dir: /opt/projects/hefesto
+    volumes:
+      - /opt/projects/hefesto:/opt/projects/hefesto
+    command: npm start
+    environment:
+      # Server
+      NODE_ENV: "production"
+      PORT: "3100"
+
+      # Seguridad ingest
+      INGEST_TOKEN: "uxPcUZvw^z^r6Fs&jkMMJJ"
+
+      # WordPress MySQL (compat con MIDAS)
+      DB_HOST: "wordpress_db"
+      DB_USER: "bot_kurukin_user"
+      DB_PASSWORD: "cdfedf0ae18a2b08cdd180823fad884d"
+      DB_NAME: "bot_kurukin_wp"
+
+      # WordPress MySQL (lo que realmente usa Hefesto)
+      MYSQL_HOST: "wordpress_db"
+      MYSQL_PORT: "3306"
+      MYSQL_USER: "bot_kurukin_user"
+      MYSQL_PASSWORD: "cdfedf0ae18a2b08cdd180823fad884d"
+      MYSQL_DATABASE: "bot_kurukin_wp"
+      MYSQL_CONNECTION_LIMIT: "10"
+
+      # Defaults negocio (MVP)
+      DEFAULT_TZ: "America/La_Paz"
+      DEFAULT_WORK_HOURS: "08:00-22:00"
+      SILENCE_CADENCE_HOURS: "4,24,48,168"
+      USER_RPM: "60"
+      USER_DAILY_CAP: "1000"
+
+      # Webhook / Loop
+      WEBHOOK_TIMEOUT_MS: "5000"
+      DISPATCH_TICK_MS: "2000"
+
+    deploy:
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.hefesto.rule=Host(`hefesto.kurukin.com`)"
+        - "traefik.http.routers.hefesto.entrypoints=websecure"
+        - "traefik.http.routers.hefesto.tls=true"
+        - "traefik.http.routers.hefesto.tls.certresolver=le"
+        - "traefik.http.services.hefesto.loadbalancer.server.port=3100"
+        # explícito: haz que Traefik use esta red
+        - "traefik.docker.network=traefik_public"
+      restart_policy:
+        condition: any
+
+    networks:
+      - general_network
+      - traefik_public
+
+networks:
+  general_network:
+    external: true
+  traefik_public:
+    external: true
