@@ -31,8 +31,14 @@ services:
 
       # Defaults negocio (MVP)
       DEFAULT_TZ: "America/La_Paz"
-      DEFAULT_WORK_HOURS: "08:00-22:00"
-      SILENCE_CADENCE_HOURS: "4,24,48,168"
+      DEFAULT_WORK_HOURS: "00:00-23:59"
+
+      # Silencio → dispara drip (1d,3d,7d)
+      SILENCE_TRIGGER_MINUTES: "60"
+      SILENCE_CADENCE_HOURS: "24,72,168"
+      SCHEDULER_TICK_MS: "10000"
+
+      # DRIP / envío
       USER_RPM: "60"
       USER_DAILY_CAP: "1000"
 
@@ -48,7 +54,6 @@ services:
         - "traefik.http.routers.hefesto.tls=true"
         - "traefik.http.routers.hefesto.tls.certresolver=le"
         - "traefik.http.services.hefesto.loadbalancer.server.port=3100"
-        # explícito: haz que Traefik use esta red
         - "traefik.docker.network=traefik_public"
       restart_policy:
         condition: any

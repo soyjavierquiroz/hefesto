@@ -162,3 +162,47 @@ export async function stopPendingForLead(userId, leadId, reason) {
     [reason || 'manual stop', userId, leadId]
   );
 }
+
+
+// en src/repos/queueRepo.js (añadir al final del archivo)
+import { DateTime } from 'luxon';
+
+export async function enqueuePing10({ userId, leadId, lastMessageAt }) {
+  const ts = lastMessageAt
+    ? DateTime.fromISO(lastMessageAt, { zone: 'utc' })
+    : DateTime.utc();
+
+  const due = ts.plus({ minutes: 10 }).toUTC().toFormat('yyyy-LL-dd HH:mm:ss');
+  const idem = `ping10:${leadId}:${ts.toUTC().toFormat('yyyyLLddHHmm')}`;
+
+  const payload = {
+    kind: 'activity-ping-10m',
+    last_message_at: ts.toISO(),
+  };
+
+  const sql = `
+    INSERT INTO wa_bot_queue
+      (user_id, lead_id, stage, idempotency_key, payload_snapshot, due_at, status, attempt, created_at, updated_at)
+    VALUES (?, ?, 'activity-ping-10m', ?, ?, ?, 'PENDING', 0, NOW(), NOW())
+    ON DUPLICATE KEY UPDATE
+      due_at = VALUES(due_at),
+      payload_snapshot = VALUES(payload_snapshot),
+      status = 'PENDING',
+      updated_at = NOW()
+  `;
+
+  const [r] = await pool.query(sql, [
+    userId,
+    leadId,
+    idem,
+    JSON.stringify(payload),
+    due,
+  ]);
+
+  return {
+    upserted: true,
+    idempotency_key: idem,
+    due_at_utc: due,
+    affected_rows: r.affectedRows,
+  };
+}

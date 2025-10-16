@@ -69,3 +69,32 @@ export async function insertLeadStage({ leadId, etapa, metadata }) {
     [leadId, etapa, JSON.stringify(metadata || {})]
   );
 }
+// --- al final de src/adapters/wpAdapter.js ---
+
+/**
+ * Obtiene datos mínimos del lead (para enriquecer el webhook).
+ * @param {number} leadId
+ * @returns {Promise<{lead_id:number, telefono:string|null, dominio:string|null, instancia_evolution_api:string|null} | null>}
+ */
+// Reemplaza tu getLeadById por esta versión:
+export async function getLeadById(leadId) {
+  const id = Number(leadId);
+  if (!id) return null;
+
+  const [rows] = await pool.query(
+    `SELECT
+        lead_id,
+        telefono,
+        dominio,
+        instancia_evolution_api,
+        nombre,
+        apellido,
+        payload  -- JSON: mysql2 lo entrega como objeto JS
+     FROM wa_bot_leads
+     WHERE lead_id = ?
+     LIMIT 1`,
+    [id]
+  );
+  return rows[0] || null;
+}
+
